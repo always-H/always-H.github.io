@@ -1,0 +1,16 @@
+{
+  "name": "study-notes",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "个人学习笔记网站（基于 VitePress 构建，自动部署到 GitHub Pages）",
+  "scripts": {
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs"
+  },
+  "devDependencies": {
+    "markdown-it-mathjax3": "^4.3.2",
+    "vitepress": "^1.6.3"
+  }
+}
