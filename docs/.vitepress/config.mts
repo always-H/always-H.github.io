@@ -129,7 +129,7 @@ export default defineConfig({
 
     // GitHub 仓库链接
     socialLinks: [
-      { icon: 'github', link: 'https://github.com/mochibai/mochibai.github.io' }
+      { icon: 'github', link: 'https://github.com/always-H/mochibai.github.io' }
     ],
 
     footer: {
