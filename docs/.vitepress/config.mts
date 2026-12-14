@@ -127,9 +127,9 @@ export default defineConfig({
     sidebarMenuLabel: '目录菜单',
     returnToTopLabel: '返回顶部',
 
-    // 部署后可将下面的链接替换为你的 GitHub 主页或仓库地址
+    // GitHub 仓库链接
     socialLinks: [
-      { icon: 'github', link: 'https://github.com' }
+      { icon: 'github', link: 'https://github.com/mochibai/mochibai.github.io' }
     ],
 
     footer: {
