@@ -137,29 +137,23 @@ $$
 
 ## 5. 深入拆解与实测反思：EP vs. TP 通信机制与双路 NUMA 拓扑
 
-为了更直观地审视 AdaOffload “低 BS 下 TP 优于 EP” 这一核心前提，本节先从**单个 MoE Transformer 层的完整前向与通信机制**对比 TP 与 EP（结合 OSDI'26 论文 Figure 6），再落到我们自己服务器（`cn19`：双路 Xeon 5318Y + 4×5090 PCIe 4.0）的真实硬件拓扑与实测数据上。
+为了更直观地审视 AdaOffload “低 BS 下 TP 优于 EP” 这一核心前提，本节先从**单个 MoE Transformer 层的完整前向与通信机制**对比 TP 与 EP，再落到我们自己服务器（`cn19`：双路 Xeon 5318Y + 4×5090 PCIe 4.0）的真实硬件拓扑与实测数据上。
 
 ### 5.1 EP 与 TP 的区别及层内完整通信流程
 
-先看 OSDI'26 论文（*Achieving Cloud-Grade SLOs for Local MoE Inference through CPU–GPU Hybrid Design*）的 **Figure 6**，它清晰展示了 `EP=2` 下**标准 EP** 与针对单机小卡数优化的 **SmallEP** 在 MoE 内部的通信差异：
-
-![OSDI'26 Figure 6：Standard EP 与 SmallEP 工作流对比](/images/adaoffload/osdi26-fig6-ep.png)
-
-*图 5（引自 OSDI'26 Figure 6）：EP=2 下的两种专家并行通信流。(a) 标准 EP 经 Gate/Sorting 后做 `All-to-All Dispatch` 与 `All-to-All Combine`；(b) SmallEP 先 `All-Gather` 全量 Token，各卡本地做 Gate/Sorting 并压成 `[N, D]` 部分和后再做 `All-to-All & Reduce`，在 $S \le A$ 时大幅削减通信量。*
-
-在 OSDI'26 Figure 6 的基础上，补全一个完整 Transformer MoE 层里的其他组件——包括 **RMSNorm、Attention（QKV / KV Cache / O_proj）、Residual Add、Shared Expert 以及 Gate/Router**——可以通过下方交互图对比 **TP=2**、**Standard EP=2** 与 **SmallEP=2** 在同一层内究竟是如何分工与通信的：
+下方交互图以颜色区分一个完整 Transformer MoE 层内的各个组件——**RMSNorm / Residual（灰）、Attention（蓝）、Gate / Sorting / Weighted Sum（粉红）、Shared Expert（青绿）、Routed Experts（靛紫框）、跨卡集合通信（半透明蓝）以及不同来源卡的 Token（橙 / 紫）**，可直接切换对比 **TP=2**、**Standard EP=2** 与 **SmallEP=2**（面向单机小卡数的 EP 通信优化）在同一层内如何分工与通信：
 
 <MoeLayerTpEpDiagram />
 
 将三者的核心差异与通信开销汇总如下：
 
-| 维度 | **TP（张量并行）** | **Standard EP（标准专家并行，Fig. 6a）** | **SmallEP（小卡 EP 优化，Fig. 6b）** |
+| 维度 | **TP（张量并行）** | **Standard EP（标准专家并行）** | **SmallEP（小卡 EP 优化）** |
 | :--- | :--- | :--- | :--- |
 | **权重切分方式** | Attention 与**每一个**专家（含 Shared & Routed）都切分到所有卡 | 每个 Routed 专家**完整**驻留在一张卡上；Shared Expert 与 Gate 整份复制 | 同 Standard EP（专家完整不切分） |
-| **Attention 配合方式** | 按 Head 切分（KV Cache 均分），O_proj 后必做 **`AllReduce` ①** | 常配 **DP-Attention**（零通信）或 **CP StripedAttention**（`Ring Pass-KV`）；也可配 TP-Attn | 同 Standard EP（OSDI'26 Prefill 中配 CP StripedAttention） |
+| **Attention 配合方式** | 按 Head 切分（KV Cache 均分），O_proj 后必做 **`AllReduce` ①** | 常配 **DP-Attention**（零通信）或 **CP StripedAttention**（`Ring Pass-KV`）；也可配 TP-Attn | 同 Standard EP（长 Prefill 常配 CP StripedAttention） |
 | **Gate 与 Shared Expert** | Gate 全副本计算；Shared Expert 按 TP 切分并与 Routed 合并做一次归约 | 每卡对本地 `N/2` tokens 算 Gate 与完整 Shared Expert（**Shared 零通信**） | 先 All-Gather，再每卡对全量 `N` tokens 冗余算 Gate/Sorting（开销 <5%） |
 | **MoE 阶段通信原语** | **`AllReduce` ②**（汇总所有卡的局部加权和） | **`All-to-All Dispatch`** + **`All-to-All Combine`** | **`All-Gather`** + **`All-to-All & Reduce` (Reduce-Scatter)** |
-| **MoE 通信量（每链路）** | 与激活专家数 $A$ 无关，单次约 $\propto N \cdot D$ | 双向各约 $\dfrac{N \cdot A \cdot D}{S}$（$S$ 为 EP 大小；小 $S$、大 $A$ 时会被放大 $A/S$ 倍） | 双向各封顶为 $N \cdot D$；当 $S \le A$ 时显著优于标准 EP（实测省 ~50%） |
+| **MoE 通信量（每链路）** | 与激活专家数 $A$ 无关，单次约 $\propto N \cdot D$ | 双向各约 $\dfrac{N \cdot A \cdot D}{S}$（$S$ 为 EP 大小；小 $S$、大 $A$ 时会被放大 $A/S$ 倍） | 双向各封顶为 $N \cdot D$；当 $S \le A$ 时显著优于标准 EP |
 | **显存与负载均衡特征** | 天然负载均衡，但小矩阵切分会引入额外 Workspace/Scale 显存开销，且强制多卡锁步 | 专家完整、**显存利用率更高**、打破锁步；但低 BS 下路由偏斜易致部分卡过载、部分卡空闲 | 保留 EP 完整专家优势，同时消除小 EP 下的 Dispatch/Combine 通信放大 |
 
 ---
