@@ -68,6 +68,7 @@ export default defineConfig({
           text: '读书与随笔',
           items: [
             { text: '目录概览', link: '/reading/' },
+            { text: 'AdaOffload：多卡 MoE 自适应卸载', link: '/reading/adaoffload' },
             { text: '阅读笔记模板', link: '/reading/reading-template' }
           ]
         }
