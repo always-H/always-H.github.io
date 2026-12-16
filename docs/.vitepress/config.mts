@@ -18,8 +18,8 @@ function resolveBase(): string {
 export default defineConfig({
   base: resolveBase(),
   lang: 'zh-CN',
-  title: '我的学习笔记',
-  description: '记录日常学习、技术探索与读书思考的个人知识库',
+  title: '学习笔记',
+  description: '聚焦大模型推理系统、异构计算与并行架构的论文阅读笔记',
   cleanUrls: true,
   lastUpdated: true,
 
@@ -34,50 +34,20 @@ export default defineConfig({
 
   themeConfig: {
     logo: '/favicon.svg',
-    siteTitle: '我的学习笔记',
+    siteTitle: '学习笔记',
 
     nav: [
       { text: '首页', link: '/' },
-      { text: '计算机基础', link: '/cs/', activeMatch: '/cs/' },
-      { text: '开发与工具', link: '/dev/', activeMatch: '/dev/' },
-      { text: '读书与随笔', link: '/reading/', activeMatch: '/reading/' },
-      { text: '写作指南', link: '/guide/markdown-examples', activeMatch: '/guide/' }
+      { text: '论文阅读', link: '/reading/', activeMatch: '/reading/' }
     ],
 
     sidebar: {
-      '/cs/': [
-        {
-          text: '计算机基础',
-          items: [
-            { text: '目录概览', link: '/cs/' },
-            { text: '算法复杂度与渐近分析', link: '/cs/algorithms-complexity' }
-          ]
-        }
-      ],
-      '/dev/': [
-        {
-          text: '开发与工具',
-          items: [
-            { text: '目录概览', link: '/dev/' },
-            { text: 'Git 常用工作流速查', link: '/dev/git-workflow' }
-          ]
-        }
-      ],
       '/reading/': [
         {
-          text: '读书与随笔',
+          text: '论文阅读',
           items: [
             { text: '目录概览', link: '/reading/' },
-            { text: 'AdaOffload：多卡 MoE 自适应卸载', link: '/reading/adaoffload' },
-            { text: '阅读笔记模板', link: '/reading/reading-template' }
-          ]
-        }
-      ],
-      '/guide/': [
-        {
-          text: '写作与排版',
-          items: [
-            { text: 'Markdown 与公式写作指南', link: '/guide/markdown-examples' }
+            { text: 'AdaOffload：多卡 MoE 自适应卸载', link: '/reading/adaoffload' }
           ]
         }
       ]
@@ -93,7 +63,7 @@ export default defineConfig({
       options: {
         translations: {
           button: {
-            buttonText: '搜索笔记',
+            buttonText: '搜索',
             buttonAriaLabel: '搜索笔记'
           },
           modal: {
@@ -128,14 +98,12 @@ export default defineConfig({
     sidebarMenuLabel: '目录菜单',
     returnToTopLabel: '返回顶部',
 
-    // GitHub 仓库链接
     socialLinks: [
       { icon: 'github', link: 'https://github.com/always-H/always-H.github.io' }
     ],
 
     footer: {
-      message: '基于 VitePress 构建 · 保持好奇，持续记录',
-      copyright: 'Copyright © 2026'
+      copyright: '© 2026 always-H'
     }
   }
 })

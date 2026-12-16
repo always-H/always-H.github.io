@@ -1,32 +1,38 @@
 ---
-layout: home
-
-hero:
-  name: "我的学习笔记"
-  text: "沉淀知识 · 持续迭代"
-  tagline: "使用 Markdown 记录计算机基础、开发实践、数学推导与读书思考的个人数字花园。"
-  image:
-    src: /favicon.svg
-    alt: 学习笔记
-  actions:
-    - theme: brand
-      text: 开始阅读笔记
-      link: /cs/
-    - theme: alt
-      text: Markdown 写作指南
-      link: /guide/markdown-examples
-
-features:
-  - icon: 📚
-    title: 体系化目录结构
-    details: 按学科与主题划分侧边栏目录，支持多级折叠与上下篇快速跳转。
-  - icon: 🔍
-    title: 本地全文搜索
-    details: 内置零配置本地搜索（快捷键 Ctrl+K / ⌘K），秒级定位任意笔记关键词。
-  - icon: 🧮
-    title: LaTeX 公式与代码高亮
-    details: 原生支持行内与块级数学公式渲染、代码行号展示及一键复制代码块。
-  - icon: 🚀
-    title: GitHub Actions 自动部署
-    details: 推送 Markdown 文件到 main 分支即可自动构建并发布到 GitHub Pages。
+layout: page
+title: 论文阅读笔记
 ---
+
+<div class="notes-home">
+  <header class="notes-header">
+    <span class="notes-eyebrow">Paper Reading Notes</span>
+    <h1 class="notes-title">论文阅读笔记</h1>
+    <p class="notes-subtitle">记录大模型推理系统、异构计算与多卡并行架构等方向的论文精读与思考。</p>
+  </header>
+
+  <div class="notes-section-bar">
+    <h2 class="notes-section-heading">论文列表</h2>
+    <span class="notes-count">共 1 篇</span>
+  </div>
+
+  <div class="paper-list">
+    <a class="paper-card" href="/reading/adaoffload">
+      <div class="paper-meta">
+        <span>2026-12-16</span>
+        <span>·</span>
+        <span class="paper-venue">arXiv:2611.10219</span>
+        <span>·</span>
+        <span>UC Berkeley 等</span>
+      </div>
+      <h3 class="paper-title">AdaOffload：面向多卡 MoE 推理的自适应专家卸载</h3>
+      <p class="paper-summary">
+        针对单机多卡显存受限的 MoE 推理场景，提出异构张量并行（HTP）解耦 GPU 与 CPU/NUMA 并行域，并结合离线争用建模与在线观测动态平衡 CPU 计算、PCIe 权重搬运与 GPU 计算开销。
+      </p>
+      <div class="paper-tags">
+        <span class="paper-tag">MoE推理</span>
+        <span class="paper-tag">多卡卸载</span>
+        <span class="paper-tag">异构协同</span>
+      </div>
+    </a>
+  </div>
+</div>
