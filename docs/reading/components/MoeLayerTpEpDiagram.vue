@@ -42,7 +42,7 @@ const tabs: { id: Mode; label: string; badge: string }[] = [
 
     <div class="moe-svg-wrap">
       <!-- ==================== MODE 1: TP=2 ==================== -->
-      <svg v-if="mode === 'tp'" viewBox="0 0 760 492" class="moe-svg" role="img" aria-label="TP=2 单层完整前向与通信示意图">
+      <svg v-show="mode === 'tp'" viewBox="0 0 760 492" class="moe-svg" role="img" aria-label="TP=2 单层完整前向与通信示意图">
         <defs>
           <marker id="arr-dark-tp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
             <path d="M0 1.5 L9 5 L0 8.5 z" fill="var(--c-arrow)" />
@@ -165,7 +165,7 @@ const tabs: { id: Mode; label: string; badge: string }[] = [
       </svg>
 
       <!-- ==================== MODE 2: STANDARD EP=2 ==================== -->
-      <svg v-else-if="mode === 'ep'" viewBox="0 0 760 568" class="moe-svg" role="img" aria-label="Standard EP=2 单层完整前向与通信示意图">
+      <svg v-show="mode === 'ep'" viewBox="0 0 760 568" class="moe-svg" role="img" aria-label="Standard EP=2 单层完整前向与通信示意图">
         <defs>
           <marker id="arr-dark-ep" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
             <path d="M0 1.5 L9 5 L0 8.5 z" fill="var(--c-arrow)" />
@@ -320,7 +320,7 @@ const tabs: { id: Mode; label: string; badge: string }[] = [
       </svg>
 
       <!-- ==================== MODE 3: SMALLEP=2 ==================== -->
-      <svg v-else viewBox="0 0 760 546" class="moe-svg" role="img" aria-label="SmallEP=2 单层完整前向与通信示意图">
+      <svg v-show="mode === 'smallep'" viewBox="0 0 760 546" class="moe-svg" role="img" aria-label="SmallEP=2 单层完整前向与通信示意图">
         <defs>
           <marker id="arr-dark-se" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
             <path d="M0 1.5 L9 5 L0 8.5 z" fill="var(--c-arrow)" />
@@ -439,15 +439,15 @@ const tabs: { id: Mode; label: string; badge: string }[] = [
     </div>
 
     <div class="moe-caption">
-      <template v-if="mode === 'tp'">
+      <p v-show="mode === 'tp'" class="cap-p">
         <strong>TP=2 核心特征：</strong>Attention 与每一个 MoE 专家权重都被切分到全部 GPU，每层产生 <strong>2 次全量 AllReduce</strong>（Attention 后一次、MoE 后一次）。通信模式规整且天然负载均衡，但在 PCIe/跨 NUMA 机器上每层都要付出两次全局同步栅栏，且小矩阵切分会带来额外显存元数据开销。
-      </template>
-      <template v-else-if="mode === 'ep'">
+      </p>
+      <p v-show="mode === 'ep'" class="cap-p">
         <strong>Standard EP=2 核心特征：</strong>每张卡保存<strong>完整专家</strong>、无权重切分，Shared Expert 整份复制实现本地零通信；MoE 层通过 <strong>All-to-All Dispatch + Combine</strong> 搬运路由后的激活 Token（橙/紫方块在两卡间按专家号重组再回传），单向通信量约为 <code>(N·A·D)/S</code>——当单机卡数 <code>S</code> 小于激活专家数 <code>A</code>（如 Top-6/Top-8）时，通信量会被放大 <code>A/S</code> 倍。
-      </template>
-      <template v-else>
+      </p>
+      <p v-show="mode === 'smallep'" class="cap-p">
         <strong>SmallEP=2 核心特征：</strong>专门针对单机小卡数（<code>S ≤ A</code>）重构 EP 通信——先 <strong>All-Gather</strong> 广播原始 Token，每卡本地冗余做一次极轻量的 Gate/Sorting，再把本地专家结果提前压成单份 <code>[N, D]</code> 部分和后做 <strong>All-to-All &amp; Reduce</strong>，把单向通信量从 <code>(N·A·D)/S</code> 封顶压缩到 <code>N·D</code>。
-      </template>
+      </p>
     </div>
   </div>
 </template>
@@ -618,5 +618,8 @@ const tabs: { id: Mode; label: string; badge: string }[] = [
 }
 .moe-caption strong {
   color: var(--vp-c-text-1);
+}
+.cap-p {
+  margin: 0;
 }
 </style>

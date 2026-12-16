@@ -139,7 +139,7 @@ const tabs: { id: TopoMode; label: string; metric: string }[] = [
         </text>
 
         <!-- Dynamic Flows: TP=4 -->
-        <g v-if="mode === 'tp4'">
+        <g v-show="mode === 'tp4'">
           <path d="M 176 80 L 176 108" fill="none" stroke="var(--vp-c-warning-1)" stroke-width="3" class="flow-fwd" marker-end="url(#na-w)" />
           <path d="M 584 80 L 584 108" fill="none" stroke="var(--vp-c-warning-1)" stroke-width="3" class="flow-fwd" marker-end="url(#na-w)" />
           <path d="M 96 162 L 96 228" fill="none" stroke="var(--vp-c-warning-1)" stroke-width="2.8" class="flow-fwd" marker-end="url(#na-w)" />
@@ -155,7 +155,7 @@ const tabs: { id: TopoMode; label: string; metric: string }[] = [
         </g>
 
         <!-- Dynamic Flows: EP=2 -->
-        <g v-else-if="mode === 'ep2'">
+        <g v-show="mode === 'ep2'">
           <path d="M 118 232 Q 176 182 234 232" fill="none" stroke="var(--vp-c-brand-1)" stroke-width="3" class="flow-bi" marker-start="url(#na-p)" marker-end="url(#na-p)" />
           <path d="M 526 232 Q 584 182 642 232" fill="none" stroke="var(--vp-c-tip-1)" stroke-width="3" class="flow-bi" marker-start="url(#na-s)" marker-end="url(#na-s)" />
           <path d="M 326 135 L 434 135" fill="none" stroke="var(--vp-c-warning-1)" stroke-width="2.6" class="flow-bi" marker-start="url(#na-w)" marker-end="url(#na-w)" />
@@ -171,7 +171,7 @@ const tabs: { id: TopoMode; label: string; metric: string }[] = [
         </g>
 
         <!-- Dynamic Flows: EP=4 -->
-        <g v-else>
+        <g v-show="mode === 'ep4'">
           <path d="M 176 80 L 176 108" fill="none" stroke="var(--vp-c-brand-1)" stroke-width="3" class="flow-fwd" marker-end="url(#na-p)" />
           <path d="M 584 80 L 584 108" fill="none" stroke="var(--vp-c-tip-1)" stroke-width="3.6" class="flow-fwd" marker-end="url(#na-s)" />
           <path d="M 504 162 L 504 228" fill="none" stroke="var(--vp-c-tip-1)" stroke-width="3.2" class="flow-fwd" marker-end="url(#na-s)" />
@@ -191,15 +191,15 @@ const tabs: { id: TopoMode; label: string; metric: string }[] = [
     </div>
 
     <div class="numa-caption">
-      <template v-if="mode === 'tp4'">
+      <p v-show="mode === 'tp4'" class="cap-p">
         <strong>TP=4 / AdaOffload (HTP)：</strong>AdaOffload 考虑了 NUMA（权重分片可按本地 NUMA 拉取），但因 GPU 侧坚持用 TP 切分，导致每层全卡 <code>AllReduce</code> 必撞慢速 <code>SYS (UPI)</code>、4 卡必须同步锁步，且切分开销挤占显存（仅能常驻 <code>G=96</code>）→ 实测 BS=8 仅 <strong>63.6 tok/s</strong>、6k Prefill 仅 <strong>187 tok/s</strong>。
-      </template>
-      <template v-else-if="mode === 'ep2'">
+      </p>
+      <p v-show="mode === 'ep2'" class="cap-p">
         <strong>EP=2 分层 (<code>moe_tp=2 × ep=2</code>)：</strong>把 <code>TP=2</code> 的 <code>AllReduce</code> 严严实实锁死在各自 NUMA 的 <code>NODE</code> 内部，跨 <code>SYS (UPI)</code> 只走稀疏的 <code>ep=2</code> Token 路由，既避开跨 UPI 全归约又缓解单卡倾斜 → 同为 <code>G=96</code> 下，BS=8 打到 <strong>67.6 tok/s</strong>（三者最高）。
-      </template>
-      <template v-else>
+      </p>
+      <p v-show="mode === 'ep4'" class="cap-p">
         <strong>EP=4 + 非锁步空闲卡窃取：</strong>每卡存完整专家、零 <code>AllReduce</code>、省下 <strong>1.2 GiB/卡</strong> 换到 <code>G=128</code>（BS=8 达 <strong>76.4 tok/s</strong>、6k Prefill 达 <strong>285 tok/s</strong>）；更关键的是打破 4 卡锁步，允许 NUMA 1 空闲卡独立流式窃取 CPU 冷专家，与 NUMA 0 的 CPU 计算彻底错开 DDR4 带宽争用。
-      </template>
+      </p>
     </div>
   </div>
 </template>
@@ -279,5 +279,8 @@ const tabs: { id: TopoMode; label: string; metric: string }[] = [
 }
 .numa-caption strong {
   color: var(--vp-c-text-1);
+}
+.cap-p {
+  margin: 0;
 }
 </style>
